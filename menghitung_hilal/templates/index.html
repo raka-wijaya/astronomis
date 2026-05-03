@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Kalkulator Hilal - Perhitungan visibilitas bulan sabit baru untuk penentuan awal bulan Hijriah menggunakan data ephemeris NASA JPL.">
+    <title>🌙 Menghitung Hilal — Astronomi Islam</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+    <!-- ===== Particle Background ===== -->
+    <canvas id="stars-canvas"></canvas>
+
+    <!-- ===== Main Container ===== -->
+    <div class="app-container">
+
+        <!-- ===== Header ===== -->
+        <header class="app-header">
+            <div class="header-decoration">
+                <div class="crescent-icon">🌙</div>
+            </div>
+            <h1 class="app-title">Menghitung Hilal</h1>
+            <p class="app-subtitle">Perhitungan Visibilitas Bulan Sabit Baru — Astronomi Islam</p>
+            <p class="app-desc">Menggunakan Ephemeris NASA JPL DE421 untuk presisi tinggi</p>
+        </header>
+
+        <!-- ===== Input Section ===== -->
+        <section class="input-section" id="input-section">
+            <div class="section-header">
+                <span class="section-icon">📍</span>
+                <h2>Lokasi & Tanggal</h2>
+            </div>
+
+            <div class="input-grid">
+                <!-- Lokasi -->
+                <div class="input-group">
+                    <label for="select-kota">Pilih Kota</label>
+                    <select id="select-kota">
+                        <option value="">— Memuat daftar kota... —</option>
+                    </select>
+                </div>
+
+                <!-- Tanggal -->
+                <div class="input-group">
+                    <label for="input-tanggal">Tanggal Perhitungan</label>
+                    <input type="date" id="input-tanggal" value="">
+                </div>
+
+                <!-- Koordinat Manual (toggle) -->
+                <div class="input-group full-width">
+                    <button type="button" class="btn-toggle" id="btn-manual-toggle" onclick="toggleManual()">
+                        ⚙️ Input Koordinat Manual
+                    </button>
+                </div>
+
+                <div class="manual-inputs" id="manual-inputs" style="display: none;">
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label for="input-lat">Latitude</label>
+                            <input type="number" id="input-lat" step="0.0001" placeholder="-6.2088">
+                        </div>
+                        <div class="input-group">
+                            <label for="input-lon">Longitude</label>
+                            <input type="number" id="input-lon" step="0.0001" placeholder="106.8456">
+                        </div>
+                        <div class="input-group">
+                            <label for="input-elevasi">Elevasi (m)</label>
+                            <input type="number" id="input-elevasi" value="0" placeholder="0">
+                        </div>
+                        <div class="input-group">
+                            <label for="input-zona">Zona (UTC+)</label>
+                            <select id="input-zona">
+                                <option value="7" selected>UTC+7 (WIB)</option>
+                                <option value="8">UTC+8 (WITA)</option>
+                                <option value="9">UTC+9 (WIT)</option>
+                                <option value="3">UTC+3 (Arab)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submit -->
+            <button type="button" class="btn-hitung" id="btn-hitung" onclick="hitungHilal()">
+                <span class="btn-icon">🔭</span>
+                <span class="btn-text">Hitung Visibilitas Hilal</span>
+            </button>
+        </section>
+
+        <!-- ===== Loading ===== -->
+        <div class="loading-overlay" id="loading" style="display: none;">
+            <div class="loading-spinner"></div>
+            <p>Menghitung posisi Matahari dan Bulan...</p>
+            <p class="loading-sub">Menggunakan data ephemeris NASA JPL DE421</p>
+        </div>
+
+        <!-- ===== Results Section ===== -->
+        <section class="results-section" id="results" style="display: none;">
+
+            <!-- Waktu Penting -->
+            <div class="result-card card-waktu">
+                <div class="card-header">
+                    <span class="card-icon">⏰</span>
+                    <h3>Waktu Penting</h3>
+                </div>
+                <div class="card-body">
+                    <div class="data-grid" id="data-waktu"></div>
+                </div>
+            </div>
+
+            <!-- Posisi Matahari -->
+            <div class="result-card card-matahari">
+                <div class="card-header">
+                    <span class="card-icon">☀️</span>
+                    <h3>Posisi Matahari</h3>
+                    <span class="card-badge">saat Sunset</span>
+                </div>
+                <div class="card-body">
+                    <div class="data-grid" id="data-matahari"></div>
+                </div>
+            </div>
+
+            <!-- Posisi Bulan -->
+            <div class="result-card card-bulan">
+                <div class="card-header">
+                    <span class="card-icon">🌙</span>
+                    <h3>Posisi Bulan</h3>
+                    <span class="card-badge">saat Sunset</span>
+                </div>
+                <div class="card-body">
+                    <div class="data-grid" id="data-bulan"></div>
+                </div>
+            </div>
+
+            <!-- Parameter Visibilitas -->
+            <div class="result-card card-visibilitas">
+                <div class="card-header">
+                    <span class="card-icon">🔭</span>
+                    <h3>Parameter Visibilitas</h3>
+                </div>
+                <div class="card-body">
+                    <div class="data-grid" id="data-visibilitas"></div>
+                </div>
+            </div>
+
+            <!-- Visualisasi Hilal -->
+            <div class="result-card card-visual full-width">
+                <div class="card-header">
+                    <span class="card-icon">🌅</span>
+                    <h3>Visualisasi Posisi Hilal saat Sunset</h3>
+                </div>
+                <div class="card-body">
+                    <canvas id="hilal-canvas" width="700" height="400"></canvas>
+                </div>
+            </div>
+
+            <!-- Kriteria Visibilitas -->
+            <div class="result-card card-kriteria full-width">
+                <div class="card-header">
+                    <span class="card-icon">📋</span>
+                    <h3>Evaluasi Kriteria Visibilitas</h3>
+                </div>
+                <div class="card-body">
+                    <div id="data-kriteria"></div>
+                </div>
+            </div>
+
+            <!-- Kesimpulan -->
+            <div class="result-card card-kesimpulan full-width" id="card-kesimpulan">
+                <div class="card-body" id="data-kesimpulan"></div>
+            </div>
+
+        </section>
+
+        <!-- ===== Footer ===== -->
+        <footer class="app-footer">
+            <p>🌙 Menghitung Hilal — Program Astronomi Islam</p>
+            <p>Data ephemeris: NASA JPL DE421 | Library: Python Skyfield</p>
+            <p class="footer-note">Wallahu a'lam bisshawab — والله أعلم بالصواب</p>
+        </footer>
+
+    </div>
+
+    <script src="/static/script.js"></script>
+</body>
+</html>
